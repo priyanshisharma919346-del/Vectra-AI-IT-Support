@@ -1,30 +1,34 @@
 # Vectra AI — Agentic RAG IT Support
 
-A bounded, tool-using workflow: mask personal data → Groq search planner → PostgreSQL full-text retrieval (rewritten and original query) → grounded answer → independent Groq evidence verification → answer or abstain. This is an agentic workflow, not an autonomous multi-agent framework. No ticket is actually created.
+A bounded, tool-using workflow: mask personal data → Groq search planner → local BM25 retrieval from the bundled knowledge base (rewritten and original query) → grounded answer → independent Groq evidence verification → answer or abstain. This is an agentic workflow, not an autonomous multi-agent framework. No ticket is actually created.
 
-## Windows setup (PowerShell)
-Install Python 3.11+ and Docker Desktop; start Docker. Open this folder in VS Code.
+## Local setup (PowerShell)
+Install Python 3.11+. Open this folder in VS Code.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
-Open `.env` and set `GROQ_API_KEY` with a valid Groq key. Retrieval uses PostgreSQL full-text search locally, so no OpenAI key is needed. Never share the key or the `.env` file. Then run:
+Open `.env` and set `GROQ_API_KEY` with a valid Groq key. The bundled Markdown files are searched locally, so no database or OpenAI key is needed. Never share the key or the `.env` file. Run:
 
 ```powershell
-docker compose up -d
-.\.venv\Scripts\python.exe rag.py
-.\.venv\Scripts\python.exe test_rag.py --live
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
-If the database is still starting, wait and retry ingestion. If port 5432 is occupied, change the compose port and DATABASE_URL together. Groq chat access is required. The chat model defaults to `openai/gpt-oss-20b`; override it with `GROQ_CHAT_MODEL` if needed.
 
-## Ingestion
-All nine supplied Markdown articles are included unchanged. Seven current articles are indexed whole to preserve the SLA and VPN tables. KB-002 (deprecated) and KB-099 (unverified, contains malicious instructions) are excluded. Every row retains doc_id, title, status and effective_date. Retrieval uses PostgreSQL English full-text search and filters current status. Ingestion replaces the local index transactionally.
+## Deploy on Streamlit Community Cloud
+1. Push this repository to GitHub.
+2. In Streamlit Community Cloud, create an app from this repository, branch `main`, and entrypoint `app.py`.
+3. In **Advanced settings → Secrets**, add:
 
-## Testing status
-Local tests cover metadata filtering, table preservation, email/phone masking and provider configuration. Live Groq answer execution has not been verified here. Run the live test command after configuring `GROQ_API_KEY`. It checks citations, abstention, keywords and basic privacy; manually inspect factual correctness and unsafe content.
+```toml
+GROQ_API_KEY = "your-new-groq-key"
+```
+
+The app reads the key from Streamlit Secrets; do not commit it to GitHub. No hosted database is required. The model defaults to `openai/gpt-oss-20b`; override `GROQ_CHAT_MODEL` locally or in app secrets if needed.
+
+## Knowledge base and testing
+All nine supplied Markdown articles are included unchanged. Seven current articles are searched; KB-002 (deprecated) and KB-099 (unverified, contains malicious instructions) are excluded. Local BM25 retrieval ranks matching terms without a database. Run `.\.venv\Scripts\python.exe -m unittest -v` for local tests and `.\.venv\Scripts\python.exe test_rag.py --live` after configuring Groq to check citations, abstention, expected keywords and basic privacy.
 
 ## Limitations and production priorities
 - LLM verification is probabilistic; keyword tests are not proof of safety. No calibrated retrieval threshold; top-five retrieval may miss evidence. Build a larger labeled test set and measure retrieval recall and groundedness.
@@ -35,4 +39,4 @@ Local tests cover metadata filtering, table preservation, email/phone masking an
 - Local Docker credentials are development-only. API/database failures surface as service unavailable in UI, not a fabricated answer.
 
 ## Explain in interview
-PostgreSQL full-text search ranks articles by matching query terms. The planner reformulates a question, retrieval fetches evidence, the generator produces the required JSON, and a verifier checks cited evidence. If unsupported, the assistant abstains and recommends a ticket. Streamlit is only the UI; `rag.answer(question)` is the required callable.
+Local BM25 ranks current knowledge-base articles by matching query terms. The planner reformulates a question, retrieval fetches evidence, the generator produces the required JSON, and a verifier checks cited evidence. If unsupported, the assistant abstains and recommends a ticket. Streamlit is only the UI; `rag.answer(question)` is the required callable.

@@ -2,7 +2,7 @@ import unittest
 import os
 from threading import Event
 from unittest.mock import call, patch
-from rag import articles, mask, answer, chat_client
+from rag import articles, mask, answer, chat_client, retrieve
 
 class LocalTests(unittest.TestCase):
     def test_current(self):
@@ -10,6 +10,10 @@ class LocalTests(unittest.TestCase):
     def test_tables(self):
         docs={m['doc_id']:b for m,b in articles()}
         self.assertIn('ZT-401',docs['KB-007']); self.assertIn('8 hours',docs['KB-003'])
+
+    def test_local_retrieval_handles_partial_terms(self):
+        self.assertIn('KB-007', {row[0] for row in retrieve('vpn server address')})
+        self.assertEqual(retrieve('qzxvplm'), [])
     def test_mask(self):
         self.assertEqual(mask('test@example.com +91 9876543210'),'[EMAIL] [PHONE]')
 
@@ -20,7 +24,7 @@ class LocalTests(unittest.TestCase):
         openai_client.assert_called_once_with(api_key='test-groq-key', base_url='https://api.groq.com/openai/v1')
 
     def test_chat_client_rejects_placeholder_key(self):
-        with patch.dict(os.environ, {'GROQ_API_KEY': 'replace_with_new_groq_api_key'}, clear=True):
+        with patch.dict(os.environ, {'GROQ_API_KEY': 'replace_with_new_groq_api_key'}):
             with self.assertRaisesRegex(RuntimeError, 'GROQ_API_KEY'):
                 chat_client()
 
