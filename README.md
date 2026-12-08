@@ -37,6 +37,3 @@ All nine supplied Markdown articles are included unchanged. Seven current articl
 - Enforce P1 escalation (ext. 4357) with deterministic policy checks in production; current implementation uses prompts and verification. Add security incident tests and prompt injection tests.
 - Add authentication, role-based access, rate limits, secure secret storage, monitoring and human escalation. Pilot with service desk agents before rollout to 3,000 staff.
 - Local Docker credentials are development-only. API/database failures surface as service unavailable in UI, not a fabricated answer.
-
-## Explain in interview
-Local BM25 ranks current knowledge-base articles by matching query terms. The planner reformulates a question, retrieval fetches evidence, the generator produces the required JSON, and a verifier checks cited evidence. If unsupported, the assistant abstains and recommends a ticket. Streamlit is only the UI; `rag.answer(question)` is the required callable.
